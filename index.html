@@ -92,20 +92,20 @@
         select, button {
             width: 100%;
             padding: 12px;
-            margin-top: 6px;
+            margin-top: 8px;
             border-radius: 8px;
             border: none;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: bold;
         }
         select { background: #2c2c2c; color: #00e676; border: 1px solid #00e676; }
         .btn-conn { background: #00e676; color: #000; cursor: pointer; }
         .btn-disc { background: #ff1744; color: white; cursor: pointer; }
-        #status { font-weight: bold; margin-top: 8px; font-size: 0.85rem; }
+        #status { font-weight: bold; margin-top: 10px; font-size: 0.9rem; }
 
         #joystick-container {
-            width: 200px;
-            height: 200px;
+            width: 220px;
+            height: 220px;
             margin: 15px auto;
             position: relative;
             background: #2a2a2a;
@@ -117,13 +117,13 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            margin-top: 10px;
+            margin-top: 15px;
         }
         .btn-mode {
             background: #ab47bc;
             color: white;
             padding: 10px;
-            font-size: 13px;
+            font-size: 14px;
             border-radius: 6px;
             cursor: pointer;
         }
@@ -137,6 +137,7 @@
 <body>
 
     <div class="main-layout">
+        <!-- SECCIÓN DE VIDEO STREAM -->
         <div class="card video-card">
             <div class="stream-bar">
                 <input type="text" id="streamInput" placeholder="ID o Link de VDO.Ninja (ej: hexapodscam)...">
@@ -148,14 +149,15 @@
             </div>
         </div>
 
+        <!-- SECCIÓN DE CONTROLES (TU CÓDIGO ORIGINAL INTRACTO) -->
         <div class="controls-column">
             <div class="card">
-                <h3 style="letter-spacing: 1px;">HEXAPOD CONTROL</h3>
-                <label style="font-size: 0.8rem; color: #aaa; margin-top: 8px; display: block;">SELECCIONAR ROBOT:</label>
+                <h2>HEXAPOD CONTROL CENTER</h2>
+                <label style="font-size: 0.85rem; color: #aaa; margin-top: 10px; display: block;">SELECCIONAR ROBOT:</label>
                 <select id="robotSelect" onchange="onRobotChange()">
-                    <option value="BLUE_HEXAPOD">BLUE_HEXAPOD</option>
-                    <option value="ORANGE_HEXAPOD">ORANGE_HEXAPOD</option>
-                    <option value="PURPLE_HEXAPOD">PURPLE_HEXAPOD</option>
+                    <option value="HEXA_01">Robot 01 (BLUE_HEXAPOD)</option>
+                    <option value="HEXA_02">Robot 02 (RED_HEXAPOD)</option>
+                    <option value="HEXA_03">Robot 03 (GREEN_HEXAPOD)</option>
                 </select>
                 <button id="btnConnect" class="btn-conn" onclick="toggleConnect()">CONECTAR SISTEMA</button>
                 <div id="status" style="color: #ff1744;">DESCONECTADO</div>
@@ -165,15 +167,16 @@
                 <div id="joystick-container"></div>
 
                 <div class="modes-grid">
-                    <button class="btn-mode" onclick="sendCmd('walk')">Caminar</button>
-                    <button class="btn-mode" onclick="sendCmd('greet')">Saludo</button>
-                    <button class="btn-mode" onclick="sendCmd('run')">Correr</button>
+                    <button class="btn-mode" onclick="sendCmd('a')">Caminar</button>
+                    <button class="btn-mode" onclick="sendCmd('b')">Saludo</button>
+                    <button class="btn-mode" onclick="sendCmd('c')">Correr</button>
                 </div>
             </div>
         </div>
     </div>
 
 <script>
+    // --- LÓGICA DEL STREAM ---
     function extractStreamID(input) {
         if (input.includes('vdo.ninja')) {
             try {
@@ -195,7 +198,7 @@
         iframe.src = `https://vdo.ninja/?view=${streamId}&autoplay=1&cleanoutput=1&noaudio=1`;
     }
 
-    // --- LÓGICA MQTT ---
+    // --- TU LÓGICA MQTT ORIGINAL ---
     const broker = "33bb73e3368a44b392c7be2fe0f8ae0c.s1.eu.hivemq.cloud";
     const port = 8884;
     const user = "pachanoid";
@@ -203,7 +206,7 @@
 
     let client = null;
     let isConnected = false;
-    let lastCmd = "";
+    let lastCmd = "S";
     let loopInterval = null;
 
     function toggleConnect() {
@@ -252,17 +255,14 @@
         if (!isConnected || !client) return;
         const selectedRobot = document.getElementById("robotSelect").value;
         const topic = `hexapods/${selectedRobot}/control`;
-        
-        // Empaquetar como JSON para el robot
-        const payload = JSON.stringify({ action: cmd, command: cmd });
-        const message = new Paho.MQTT.Message(payload);
+        const message = new Paho.MQTT.Message(cmd);
         message.destinationName = topic;
         client.send(message);
     }
 
     function onRobotChange() {
         stopLoop();
-        sendCmd("stop");
+        sendCmd("S");
     }
 
     function startLoop(cmd) {
@@ -270,7 +270,7 @@
             lastCmd = cmd;
             sendCmd(cmd);
             stopLoop();
-            loopInterval = setInterval(() => sendCmd(cmd), 100);
+            loopInterval = setInterval(() => sendCmd(cmd), 150);
         }
     }
 
@@ -286,23 +286,23 @@
         mode: 'static',
         position: { left: '50%', top: '50%' },
         color: '#00e676',
-        size: 130
+        size: 140
     });
 
     manager.on('move', (evt, data) => {
         if (data && data.direction) {
             const dir = data.direction.angle;
-            if (dir === 'up') startLoop('forward');
-            else if (dir === 'down') startLoop('backward');
-            else if (dir === 'left') startLoop('left');
-            else if (dir === 'right') startLoop('right');
+            if (dir === 'up') startLoop('F');
+            else if (dir === 'down') startLoop('B');
+            else if (dir === 'left') startLoop('L');
+            else if (dir === 'right') startLoop('R');
         }
     });
 
     manager.on('end', () => {
         stopLoop();
-        lastCmd = "stop";
-        sendCmd("stop");
+        lastCmd = "S";
+        sendCmd("S");
     });
 </script>
 </body>
