@@ -149,15 +149,15 @@
             </div>
         </div>
 
-        <!-- SECCIÓN DE CONTROLES (TU CÓDIGO ORIGINAL INTRACTO) -->
+        <!-- SECCIÓN DE CONTROLES -->
         <div class="controls-column">
             <div class="card">
                 <h2>HEXAPOD CONTROL CENTER</h2>
                 <label style="font-size: 0.85rem; color: #aaa; margin-top: 10px; display: block;">SELECCIONAR ROBOT:</label>
                 <select id="robotSelect" onchange="onRobotChange()">
-                    <option value="HEXA_01">Robot 01 (BLUE_HEXAPOD)</option>
-                    <option value="HEXA_02">Robot 02 (RED_HEXAPOD)</option>
-                    <option value="HEXA_03">Robot 03 (GREEN_HEXAPOD)</option>
+                    <option value="BLUE_HEXAPOD">BLUE_HEXAPOD</option>
+                    <option value="ORANGE_HEXAPOD">ORANGE_HEXAPOD</option>
+                    <option value="PURPLE_HEXAPOD">PURPLE_HEXAPOD</option>
                 </select>
                 <button id="btnConnect" class="btn-conn" onclick="toggleConnect()">CONECTAR SISTEMA</button>
                 <div id="status" style="color: #ff1744;">DESCONECTADO</div>
@@ -176,7 +176,6 @@
     </div>
 
 <script>
-    // --- LÓGICA DEL STREAM ---
     function extractStreamID(input) {
         if (input.includes('vdo.ninja')) {
             try {
@@ -198,7 +197,7 @@
         iframe.src = `https://vdo.ninja/?view=${streamId}&autoplay=1&cleanoutput=1&noaudio=1`;
     }
 
-    // --- TU LÓGICA MQTT ORIGINAL ---
+    // --- LÓGICA MQTT ---
     const broker = "33bb73e3368a44b392c7be2fe0f8ae0c.s1.eu.hivemq.cloud";
     const port = 8884;
     const user = "pachanoid";
