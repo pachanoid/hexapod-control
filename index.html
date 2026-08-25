@@ -165,9 +165,9 @@
                 <div id="joystick-container"></div>
 
                 <div class="modes-grid">
-                    <button class="btn-mode" onclick="sendCmd('a')">Caminar</button>
-                    <button class="btn-mode" onclick="sendCmd('b')">Saludo</button>
-                    <button class="btn-mode" onclick="sendCmd('c')">Correr</button>
+                    <button class="btn-mode" onclick="sendCmd('walk')">Caminar</button>
+                    <button class="btn-mode" onclick="sendCmd('greet')">Saludo</button>
+                    <button class="btn-mode" onclick="sendCmd('run')">Correr</button>
                 </div>
             </div>
         </div>
@@ -203,7 +203,7 @@
 
     let client = null;
     let isConnected = false;
-    let lastCmd = "S";
+    let lastCmd = "";
     let loopInterval = null;
 
     function toggleConnect() {
@@ -252,14 +252,17 @@
         if (!isConnected || !client) return;
         const selectedRobot = document.getElementById("robotSelect").value;
         const topic = `hexapods/${selectedRobot}/control`;
-        const message = new Paho.MQTT.Message(cmd);
+        
+        // Empaquetar como JSON para el robot
+        const payload = JSON.stringify({ action: cmd, command: cmd });
+        const message = new Paho.MQTT.Message(payload);
         message.destinationName = topic;
         client.send(message);
     }
 
     function onRobotChange() {
         stopLoop();
-        sendCmd("S");
+        sendCmd("stop");
     }
 
     function startLoop(cmd) {
@@ -267,7 +270,7 @@
             lastCmd = cmd;
             sendCmd(cmd);
             stopLoop();
-            loopInterval = setInterval(() => sendCmd(cmd), 150);
+            loopInterval = setInterval(() => sendCmd(cmd), 100);
         }
     }
 
@@ -289,17 +292,17 @@
     manager.on('move', (evt, data) => {
         if (data && data.direction) {
             const dir = data.direction.angle;
-            if (dir === 'up') startLoop('F');
-            else if (dir === 'down') startLoop('B');
-            else if (dir === 'left') startLoop('L');
-            else if (dir === 'right') startLoop('R');
+            if (dir === 'up') startLoop('forward');
+            else if (dir === 'down') startLoop('backward');
+            else if (dir === 'left') startLoop('left');
+            else if (dir === 'right') startLoop('right');
         }
     });
 
     manager.on('end', () => {
         stopLoop();
-        lastCmd = "S";
-        sendCmd("S");
+        lastCmd = "stop";
+        sendCmd("stop");
     });
 </script>
 </body>
