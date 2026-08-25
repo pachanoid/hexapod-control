@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEXAPOD CONTROL CENTER</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #121212;
+            color: white;
+            text-align: center;
+            padding: 20px 15px;
+            user-select: none;
+        }
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .card {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        select { background: #2c2c2c; color: #00e676; border: 1px solid #00e676; }
+        .btn-conn { background: #00e676; color: #000; cursor: pointer; }
+        .btn-disc { background: #ff1744; color: white; cursor: pointer; }
+        #status { font-weight: bold; margin-top: 10px; font-size: 0.9rem; }
+
+        #joystick-container {
+            width: 220px;
+            height: 220px;
+            margin: 15px auto;
+            position: relative;
+            background: #2a2a2a;
+            border-radius: 50%;
+            border: 3px solid #00e676;
+            touch-action: none;
+        }
+        .modes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .btn-mode {
+            background: #ab47bc;
+            color: white;
+            padding: 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- SECCIÓN DE SELECCIÓN Y ESTADO DE RED -->
+        <div class="card">
+            <h2>HEXAPOD CONTROL CENTER</h2>
+            <label style="font-size: 0.85rem; color: #aaa; margin-top: 10px; display: block;">SELECCIONAR ROBOT:</label>
+            <select id="robotSelect" onchange="onRobotChange()">
+                <option value="HEXA_01">Robot 01 (BLUE_HEXAPOD)</option>
+                <option value="HEXA_02">Robot 02 (RED_HEXAPOD)</option>
+                <option value="HEXA_03">Robot 03 (GREEN_HEXAPOD)</option>
+            </select>
+            <button id="btnConnect" class="btn-conn" onclick="toggleConnect()">CONECTAR SISTEMA</button>
+            <div id="status" style="color: #ff1744;">DESCONECTADO</div>
+        </div>
+
+        <!-- SECCIÓN DEL JOYSTICK -->
+        <div class="card">
+            <div id="joystick-container"></div>
+
+            <div class="modes-grid">
+                <button class="btn-mode" onclick="sendCmd('a')">Caminar</button>
+                <button class="btn-mode" onclick="sendCmd('b')">Saludo</button>
+                <button class="btn-mode" onclick="sendCmd('c')">Correr</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const broker = "33bb73e3368a44b392c7be2fe0f8ae0c.s1.eu.hivemq.cloud";
+    const port = 8884;
+    const user = "pachanoid";
+    const pass = "chupacabras";
+
+    let client = null;
+    let isConnected = false;
+    let lastCmd = "S";
+    let loopInterval = null;
+
+    function toggleConnect() {
+        if (isConnected) {
+            client.disconnect();
+            setConnectedState(false);
+        } else {
+            const clientId = "WebClient_" + Math.random().toString(16).substr(2, 8);
+            client = new Paho.MQTT.Client(broker, port, clientId);
+            client.onConnectionLost = onConnectionLost;
+
+            client.connect({
+                useSSL: true,
+                userName: user,
+                password: pass,
+                onSuccess: () => setConnectedState(true),
+                onFailure: (err) => {
+                    alert("Error de conexión al servidor");
+                    setConnectedState(false);
+                }
+            });
+        }
+    }
+
+    function setConnectedState(state) {
+        isConnected = state;
+        const btn = document.getElementById("btnConnect");
+        const status = document.getElementById("status");
+        if (state) {
+            btn.innerText = "DESCONECTAR";
+            btn.className = "btn-disc";
+            status.innerText = "EN LÍNEA - SISTEMA LISTO";
+            status.style.color = "#00e676";
+        } else {
+            btn.innerText = "CONECTAR SISTEMA";
+            btn.className = "btn-conn";
+            status.innerText = "DESCONECTADO";
+            status.style.color = "#ff1744";
+            stopLoop();
+        }
+    }
+
+    function onConnectionLost() { setConnectedState(false); }
+
+    function sendCmd(cmd) {
+        if (!isConnected || !client) return;
+        const selectedRobot = document.getElementById("robotSelect").value;
+        const topic = `hexapods/${selectedRobot}/control`;
+        const message = new Paho.MQTT.Message(cmd);
+        message.destinationName = topic;
+        client.send(message);
+    }
+
+    function onRobotChange() {
+        stopLoop();
+        sendCmd("S");
+    }
+
+    function startLoop(cmd) {
+        if (lastCmd !== cmd) {
+            lastCmd = cmd;
+            sendCmd(cmd);
+            stopLoop();
+            loopInterval = setInterval(() => sendCmd(cmd), 150);
+        }
+    }
+
+    function stopLoop() {
+        if (loopInterval) {
+            clearInterval(loopInterval);
+            loopInterval = null;
+        }
+    }
+
+    const manager = nipplejs.create({
+        zone: document.getElementById('joystick-container'),
+        mode: 'static',
+        position: { left: '50%', top: '50%' },
+        color: '#00e676',
+        size: 140
+    });
+
+    manager.on('move', (evt, data) => {
+        if (data && data.direction) {
+            const dir = data.direction.angle;
+            if (dir === 'up') startLoop('F');
+            else if (dir === 'down') startLoop('B');
+            else if (dir === 'left') startLoop('L');
+            else if (dir === 'right') startLoop('R');
+        }
+    });
+
+    manager.on('end', () => {
+        stopLoop();
+        lastCmd = "S";
+        sendCmd("S");
+    });
+</script>
+</body>
+</html>
