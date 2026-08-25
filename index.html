@@ -13,39 +13,99 @@
             background-color: #121212;
             color: white;
             text-align: center;
-            padding: 20px 15px;
+            padding: 15px;
             user-select: none;
+            min-height: 100vh;
         }
-        .container {
-            max-width: 420px;
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 15px;
+            max-width: 1400px;
             margin: 0 auto;
+            align-items: start;
+        }
+
+        .card {
+            background-color: #1e1e1e;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        .video-card {
+            width: 100%;
+            height: calc(100vh - 50px);
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .stream-bar {
+            display: flex;
+            gap: 8px;
+        }
+        .stream-bar input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #2b2b2b;
+            color: #fff;
+            font-size: 13px;
+        }
+        .stream-bar button {
+            width: auto;
+            padding: 8px 15px;
+            margin: 0;
+            background: #ab47bc;
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .controls-column {
             display: flex;
             flex-direction: column;
             gap: 15px;
         }
-        .card {
-            background-color: #1e1e1e;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-        }
+
         select, button {
             width: 100%;
             padding: 12px;
-            margin-top: 8px;
+            margin-top: 6px;
             border-radius: 8px;
             border: none;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
         }
         select { background: #2c2c2c; color: #00e676; border: 1px solid #00e676; }
         .btn-conn { background: #00e676; color: #000; cursor: pointer; }
         .btn-disc { background: #ff1744; color: white; cursor: pointer; }
-        #status { font-weight: bold; margin-top: 10px; font-size: 0.9rem; }
+        #status { font-weight: bold; margin-top: 8px; font-size: 0.85rem; }
 
         #joystick-container {
-            width: 220px;
-            height: 220px;
+            width: 200px;
+            height: 200px;
             margin: 15px auto;
             position: relative;
             background: #2a2a2a;
@@ -57,47 +117,85 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            margin-top: 15px;
+            margin-top: 10px;
         }
         .btn-mode {
             background: #ab47bc;
             color: white;
             padding: 10px;
-            font-size: 14px;
+            font-size: 13px;
             border-radius: 6px;
             cursor: pointer;
+        }
+
+        @media (max-width: 850px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .video-card { height: 320px; min-height: auto; }
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <!-- SECCIÓN DE SELECCIÓN Y ESTADO DE RED -->
-        <div class="card">
-            <h2>HEXAPOD CONTROL CENTER</h2>
-            <label style="font-size: 0.85rem; color: #aaa; margin-top: 10px; display: block;">SELECCIONAR ROBOT:</label>
-            <select id="robotSelect" onchange="onRobotChange()">
-                <option value="HEXA_01">Robot 01 (BLUE_HEXAPOD)</option>
-                <option value="HEXA_02">Robot 02 (RED_HEXAPOD)</option>
-                <option value="HEXA_03">Robot 03 (GREEN_HEXAPOD)</option>
-            </select>
-            <button id="btnConnect" class="btn-conn" onclick="toggleConnect()">CONECTAR SISTEMA</button>
-            <div id="status" style="color: #ff1744;">DESCONECTADO</div>
+    <div class="main-layout">
+        <div class="card video-card">
+            <div class="stream-bar">
+                <input type="text" id="streamInput" placeholder="ID o Link de VDO.Ninja (ej: hexapodscam)...">
+                <button onclick="loadStream()">CARGAR STREAM</button>
+            </div>
+            
+            <div class="video-container">
+                <iframe id="vdoPlayer" src="https://vdo.ninja/?view=hexapodscam&autoplay=1&cleanoutput=1&noaudio=1" allow="autoplay; camera; microphone"></iframe>
+            </div>
         </div>
 
-        <!-- SECCIÓN DEL JOYSTICK -->
-        <div class="card">
-            <div id="joystick-container"></div>
+        <div class="controls-column">
+            <div class="card">
+                <h3 style="letter-spacing: 1px;">HEXAPOD CONTROL</h3>
+                <label style="font-size: 0.8rem; color: #aaa; margin-top: 8px; display: block;">SELECCIONAR ROBOT:</label>
+                <select id="robotSelect" onchange="onRobotChange()">
+                    <option value="BLUE_HEXAPOD">BLUE_HEXAPOD</option>
+                    <option value="ORANGE_HEXAPOD">ORANGE_HEXAPOD</option>
+                    <option value="PURPLE_HEXAPOD">PURPLE_HEXAPOD</option>
+                </select>
+                <button id="btnConnect" class="btn-conn" onclick="toggleConnect()">CONECTAR SISTEMA</button>
+                <div id="status" style="color: #ff1744;">DESCONECTADO</div>
+            </div>
 
-            <div class="modes-grid">
-                <button class="btn-mode" onclick="sendCmd('a')">Caminar</button>
-                <button class="btn-mode" onclick="sendCmd('b')">Saludo</button>
-                <button class="btn-mode" onclick="sendCmd('c')">Correr</button>
+            <div class="card">
+                <div id="joystick-container"></div>
+
+                <div class="modes-grid">
+                    <button class="btn-mode" onclick="sendCmd('a')">Caminar</button>
+                    <button class="btn-mode" onclick="sendCmd('b')">Saludo</button>
+                    <button class="btn-mode" onclick="sendCmd('c')">Correr</button>
+                </div>
             </div>
         </div>
     </div>
 
 <script>
+    function extractStreamID(input) {
+        if (input.includes('vdo.ninja')) {
+            try {
+                const urlObj = new URL(input);
+                return urlObj.searchParams.get('view') || urlObj.searchParams.get('push') || input;
+            } catch (e) {
+                return input.trim();
+            }
+        }
+        return input.trim();
+    }
+
+    function loadStream() {
+        const input = document.getElementById('streamInput').value.trim();
+        if (!input) return;
+
+        const streamId = extractStreamID(input);
+        const iframe = document.getElementById('vdoPlayer');
+        iframe.src = `https://vdo.ninja/?view=${streamId}&autoplay=1&cleanoutput=1&noaudio=1`;
+    }
+
+    // --- LÓGICA MQTT ---
     const broker = "33bb73e3368a44b392c7be2fe0f8ae0c.s1.eu.hivemq.cloud";
     const port = 8884;
     const user = "pachanoid";
@@ -185,7 +283,7 @@
         mode: 'static',
         position: { left: '50%', top: '50%' },
         color: '#00e676',
-        size: 140
+        size: 130
     });
 
     manager.on('move', (evt, data) => {
